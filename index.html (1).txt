@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Surprise For You</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #ff4d6d;
+            --secondary: #ff85a1;
+            --bg: #fff0f3;
+        }
+
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+
+        .container { text-align: center; width: 100%; max-width: 600px; padding: 20px; z-index: 10; }
+        .hidden { display: none !important; }
+
+
+        #timer { font-size: 5rem; color: var(--primary); font-weight: bold; text-shadow: 2px 2px 10px rgba(0,0,0,0.1); }
+        
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px;
+            box-shadow: 0 4px 15px rgba(255, 77, 109, 0.4);
+        }
+        .btn:hover { transform: scale(1.05); background: #ef233c; }
+
+
+        .chat-box { background: white; padding: 30px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
+
+
+        /* Final Message Layout */
+        .teddy-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            animation: fadeIn 1.5s ease-in;
+        }
+        .teddy { font-size: 80px; filter: drop-shadow(2px 2px 5px rgba(0,0,0,0.1)); }
+        
+        .final-letter {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 2px solid var(--secondary);
+            max-width: 400px;
+            text-align: left;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            color: #444;
+            position: relative;
+        }
+
+
+        /* Envelope Styles */
+        .envelope-wrapper { position: relative; cursor: pointer; display: inline-block; }
+        .envelope {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            background: #ff85a1;
+            border-radius: 0 0 5px 5px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .envelope::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 110px solid #ff4d6d;
+            z-index: 3;
+        }
+
+
+        .heart-float {
+            position: absolute;
+            color: var(--primary);
+            pointer-events: none;
+            animation: float 4s linear forwards;
+            z-index: 1;
+        }
+
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes float { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+
+    <audio id="bgMusic" loop>
+        <source src="YOUR_MUSIC_URL_HERE.mp3" type="audio/mpeg">
+    </audio>
+
+
+    <div class="container">
+        <div id="countdown-screen">
+            <h2 style="color: var(--primary); font-weight: 300;">Something special is coming in...</h2>
+            <div id="timer">01:00</div>
+        </div>
+
+
+        <div id="celebrate-screen" class="hidden">
+            <h1 style="color: var(--primary); font-size: 2.5rem;">Happy Birthday! ❤️</h1>
+            <button class="btn" onclick="startChat()">LET'S CELEBRATE</button>
+        </div>
+
+
+        <div id="chat-screen" class="chat-box hidden">
+            <div id="message-text" style="font-size: 1.4rem; margin-bottom: 25px;"></div>
+            <div id="options"></div>
+        </div>
+
+
+        <div id="envelope-screen" class="hidden">
+            <div class="envelope-wrapper" onclick="revealMessage()">
+                <div class="envelope"></div>
+                <p style="margin-top: 20px; color: var(--primary); font-weight: bold;">Click the envelope to open my heart...</p>
+            </div>
+        </div>
+
+
+        <div id="final-screen" class="hidden">
+            <div class="teddy-container">
+                <div class="teddy">🧸</div>
+                <div class="final-letter">
+                    <p>To the most wonderful, beautiful, and sweetest person I have ever known—<strong>Happy Birthday, my love!</strong></p>
+                    <p>Today is the day the universe blessed this world with you. You are my heart, my happiness, and my greatest gift.</p>
+                    <p>You make my world brighter with your smile and warmer with your love. I am amazed by your kindness and your beautiful soul every day.</p>
+                    <p>May this year bring you as much happiness as you bring into my life. I love you my love! ❤️</p>
+                    <p align="right"><strong>Always yours, ❤️</strong></p>
+                </div>
+                <div class="teddy">🧸</div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        let timeLeft = 60;
+        const timerDisplay = document.getElementById('timer');
+        const bgMusic = document.getElementById('bgMusic');
+        
+        const countdown = setInterval(() => {
+            timeLeft--;
+            let mins = Math.floor(timeLeft / 60);
+            let secs = timeLeft % 60;
+            timerDisplay.innerHTML = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+
+
+            if (timeLeft <= 0) {
+                clearInterval(countdown);
+                showCelebrate();
+            }
+        }, 1000);
+
+
+        function showCelebrate() {
+            document.getElementById('countdown-screen').classList.add('hidden');
+            document.getElementById('celebrate-screen').classList.remove('hidden');
+            triggerConfetti();
+            spawnHearts();
+        }
+
+
+        function startChat() {
+            bgMusic.play().catch(e => console.log("Audio play deferred until user interaction"));
+            document.getElementById('celebrate-screen').classList.add('hidden');
+            document.getElementById('chat-screen').classList.remove('hidden');
+            showStep();
+        }
+
+
+        function triggerConfetti() {
+            var duration = 15 * 1000;
+            var animationEnd = Date.now() + duration;
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                confetti({ particleCount: 40, spread: 70, origin: { x: 0.1, y: 0.6 } });
+                confetti({ particleCount: 40, spread: 70, origin: { x: 0.9, y: 0.6 } });
+            }, 250);
+        }
+
+
+        function spawnHearts() {
+            setInterval(() => {
+                const heart = document.createElement('div');
+                heart.innerHTML = '❤️';
+                heart.className = 'heart-float';
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.fontSize = Math.random() * 20 + 15 + 'px';
+                heart.style.animationDuration = (Math.random() * 2 + 3) + 's';
+                document.body.appendChild(heart);
+                setTimeout(() => heart.remove(), 4000);
+            }, 400);
+        }
+
+
+        const chatSteps = [
+            { text: "Happy birthday love! ❤️", options: ["Thank you my love"] },
+            { text: "Are you ready to see the surprise I made?", options: ["Yes, show me!"] }
+        ];
+        let currentStep = 0;
+
+
+        function showStep() {
+            const step = chatSteps[currentStep];
+            document.getElementById('message-text').innerText = step.text;
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            step.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.innerText = opt;
+                btn.onclick = nextStep;
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+
+        function nextStep() {
+            currentStep++;
+            if (currentStep < chatSteps.length) {
+                showStep();
+            } else {
+                document.getElementById('chat-screen').classList.add('hidden');
+                document.getElementById('envelope-screen').classList.remove('hidden');
+            }
+        }
+
+
+        function revealMessage() {
+            document.getElementById('envelope-screen').classList.add('hidden');
+            document.getElementById('final-screen').classList.remove('hidden');
+            triggerConfetti(); // Bonus confetti for the final message!
+        }
+    </script>
+</body>
+</html>
